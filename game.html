@@ -403,7 +403,7 @@
   const pieceImg = (i, cls = "pi") => `<img class="${cls}" src="${ICON_URL[i]}" alt="">`;
 
   // ---------- モード（ふゆアイテム / かぞく） ----------
-  const FAM_START = 5;
+  const FAM_START = 0;   // かぞくは いちばん ちいさい たまから
   const FAM_RING = ["#9fb7ee", "#f7a8c1", "#9fd3b0", "#ffc27e", "#c6b2f0", "#ff9f8a"];
   const FAM_MIN = 2, FAM_MAX = 6;
   let family = load("fuyu_family", []);
@@ -421,10 +421,10 @@
     if (mode === "family" && !familyReady()) mode = "fuyu";
     LV = PIECES.map((f, i) => ({ ...f, idx: i }));
     if (mode === "family") {
-      // にくまんの つぎから かぞく。のこりは ふゆキャラで うめる（だんかいの かずは いつも おなじ）
+      // さいしょは かぞくの しゃしん。たりない ぶんは ふゆキャラで うめる（だんかいの かずは いつも おなじ）
       for (let i = 0; i < famCount; i++) {
         const L = FAM_START + i;
-        LV[L] = { r: PIECES[L].r, c: FAM_RING[i], name: family[i].name || `かぞく${i + 1}`, img: famImgs[i], src: family[i].img, fam: true };
+        LV[L] = { r: Math.max(PIECES[L].r, 22), c: FAM_RING[i], name: family[i].name || `かぞく${i + 1}`, img: famImgs[i], src: family[i].img, fam: true };
       }
     }
   }
@@ -520,8 +520,7 @@
   function updateChain() {
     chainEl.innerHTML = LV.map((f, i) =>
       (f.fam ? `<span class="fam ${famGot.has(i) ? "got" : ""}">${iconHTML(i)}</span>` : `<span>${iconHTML(i)}</span>`) +
-      (i < LV.length - 1 ? '<span class="arrow">▶</span>' : "")).join("") +
-      (mode === "family" ? '<span class="arrow">▶</span><span>💗</span>' : "");
+      (i < LV.length - 1 ? '<span class="arrow">▶</span>' : "")).join("");
   }
   const setNext = () => { nextEl.innerHTML = iconHTML(next); };
   loadFamImgs(); buildLevels(); updateChain();
@@ -553,7 +552,7 @@
     const r = LV[current].r;
     const x = Math.max(LEFT + r, Math.min(RIGHT - r, aimX));
     bodies.push(makeBody(current, x, DROP_Y, 0, 60));
-    sDrop();
+    sDrop(); gotFamily(current);
     current = next; next = randPiece(); setNext();
     canDrop = false; dropTimer = 0.55;
   }
@@ -639,9 +638,10 @@
         burst(mx, my, LV[lv].c, 10 + lv * 2);
         burst(mx, my, "#ffffff", 8);
         if (lv === LV.length - 1 && mode === "family") {
-          addScore(100); popup(mx, my + 40, "💗 +100"); sHeart();
+          // ふゆモードと おなじ キラキラ＋200。かぞくは 💗 も でる
+          addScore(200); popup(mx, my, "すごい！ +200"); sFanfare(); sHeart();
           hearts.push({ x: mx, y: my, t: 0 });
-          burst(mx, my, "#ff8fb8", 36); burst(mx, my, "#ffd1e3", 24);
+          burst(mx, my, "#ffb27e", 40); burst(mx, my, "#9fb7ee", 40); burst(mx, my, "#ff8fb8", 30);
         } else if (lv === LV.length - 1) {
           addScore(200); popup(mx, my, "すごい！ +200"); sFanfare();
           burst(mx, my, "#ffb27e", 40); burst(mx, my, "#9fb7ee", 40);
@@ -833,7 +833,7 @@
             <b style="font-size:22px">${famCount}にん</b>
             <button class="btn small gray" data-act="plus" style="width:52px;padding:8px 0">＋</button>
           </div>
-          <p style="font-size:15px;margin:0">にくまんの つぎが 1。ばんごうの じゅんに おおきく なります。かぞくの あとは ふゆの キャラが つづいて、さいごの ゆきだるま どうしが くっつくと 💗 に なって きえます。<br>写真はこの iPad の中だけに保存されます。</p>
+          <p style="font-size:15px;margin:0">1が いちばん ちいさい たまです。ばんごうの じゅんに おおきく なり、かぞくの あとは ふゆの キャラが つづきます。さいごの ゆきだるま どうしが くっつくと 💗 に なって きえます。<br>写真はこの iPad の中だけに保存されます。</p>
           ${family.slice(0, famCount).map((f, i) => `
             <div class="famRow">
               <span class="no">${i + 1}</span>
