@@ -387,6 +387,25 @@ body{
   z-index:500;
 }
 footer{height:60px;}
+/* ===== iPad/iPhone（Safari）で えもじボタンが ずれないように ===== */
+button{-webkit-appearance:none; appearance:none; font-family:inherit;}
+.icon-btn,.emoji-pick,.del-btn,.emoji-palette button,#digGrid button,#jkMine button,#vcRow button{
+  padding:0; display:inline-flex; align-items:center; justify-content:center; line-height:1; text-align:center;
+}
+.icon-btn{display:flex;}
+.task-emoji{display:flex; align-items:center; justify-content:center; line-height:1; flex-shrink:0;}
+.task-row{min-height:56px;}
+html{min-height:100%; background:#f6dfe6;}
+/* タブレット：タイトルと 右上の ボタンが ぶつからないように */
+@media(max-width:1000px){
+  .hero{padding-top:20px;}
+  .hero h1{font-size:36px; letter-spacing:5px; padding:0 150px 0 0;}
+}
+@media(max-width:700px){
+  .hero h1{padding:0; margin-top:40px; font-size:28px; letter-spacing:3px;}
+  .cal-head{flex-wrap:wrap; gap:2px 8px; font-size:15px;}
+  .cal-head span{white-space:nowrap;}
+}
 /* ===== チケット ===== */
 .ticket-card{
   margin-top:10px; border-radius:16px; padding:10px 14px;
@@ -639,6 +658,7 @@ const SFX = {
   fanfare(){ [523,523,523,659,784,784,1047].forEach((f,i)=>tone(f,.2,"square",.06,i*0.14)); [262,330,392,523].forEach((f,i)=>tone(f,.5,"sine",.08,i*0.25)); },
   sparkle(){ [1200,1500,1800,2200].forEach((f,i)=>tone(f,.15,"sine",.06,i*0.07)); },
 };
+$("#muteBtn").textContent=S.muted?"🔇":"🔊";   // ひらいた ときにも いまの せっていを ひょうじ
 $("#muteBtn").addEventListener("click",()=>{ S.muted=!S.muted; $("#muteBtn").textContent=S.muted?"🔇":"🔊"; save(); });
 
 /* ---------- トースト・紙吹雪 ---------- */

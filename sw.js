@@ -1,6 +1,6 @@
 // オフラインで あそべるように ファイルを ほぞん
 // ページ（html/js/json）は ネットが つながる ときは いつも さいしんを とりにいき、つながらない ときだけ ほぞんした ものを つかう
-const CACHE = "fuyuyasumin-v6";
+const CACHE = "fuyuyasumin-v7";
 const FILES = ["./", "index.html", "game.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
