@@ -92,6 +92,8 @@
   .famRow { display:flex; align-items:center; gap:10px; margin:10px 0; justify-content:center; }
   .famRow input[type=text] { flex:1; min-width:0; max-width:180px; }
   .famRow .btn { white-space:nowrap; flex:none; margin:0; }
+  .pickLbl { position:relative; overflow:hidden; display:inline-block; cursor:pointer; }
+  .pickLbl input { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:40px; cursor:pointer; }
   #cropCv { touch-action:none; }
   /* スマホ（よこはばが せまい とき） */
   @media (max-width:520px) {
@@ -840,15 +842,27 @@
               <span class="no">${i + 1}</span>
               <div class="ph" style="border-color:${FAM_RING[i]}">${f.img ? `<img src="${f.img}" alt="">` : "👤"}</div>
               <input type="text" id="fn${i}" placeholder="なまえ" value="${(f.name || "").replace(/"/g, "&quot;")}" maxlength="10">
-              <button class="btn small" data-act="pick" data-i="${i}">しゃしん</button>
+              <label class="btn small pickLbl">しゃしん<input type="file" accept="image/*" class="photoInput" data-i="${i}"></label>
             </div>`).join("")}
           <div class="err">${msg}</div>
           <button class="btn green" data-act="ok">OK</button>
         </div>`, {
-        pick: el => { readNames(); pickPhoto(+el.dataset.i); },
         plus: () => { readNames(); if (famCount < FAM_MAX) { famCount++; save("fuyu_famcount", famCount); persist(); } draw(); },
         minus: () => { readNames(); if (famCount > FAM_MIN) { famCount--; save("fuyu_famcount", famCount); persist(); } draw(); },
         ok: () => { readNames(); if (!persist()) return; back(); }
+      });
+      // ホーム画面アプリ（iPad）でも かくじつに うごくよう、えらぶ ボタンそのものを ファイル入力にする
+      scr.querySelectorAll(".photoInput").forEach(inp => {
+        const onPick = () => {
+          const file = inp.files && inp.files[0]; if (!file) return;
+          readNames();
+          const idx = +inp.dataset.i;
+          cropPhoto(file, data => {
+            if (data) { family[idx].img = data; if (!persist()) return; }
+            draw(data ? "" : "しゃしんを よみこめませんでした。べつの しゃしんで ためしてね");
+          });
+        };
+        inp.addEventListener("change", onPick);
       });
     };
     const readNames = () => family.slice(0, famCount).forEach((f, i) => { const el = document.getElementById("fn" + i); if (el) f.name = el.value.trim(); });
@@ -856,24 +870,6 @@
       try { localStorage.setItem("fuyu_family", JSON.stringify(family)); } catch (e) { draw("ほぞんできませんでした（ようりょう不足かも）"); return false; }
       loadFamImgs(); buildLevels(); updateChain(); return true;
     };
-    function pickPhoto(i) {
-      let inp = document.getElementById("photoIn");
-      if (!inp) {
-        inp = document.createElement("input");
-        inp.type = "file"; inp.accept = "image/*"; inp.id = "photoIn";
-        inp.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
-        document.body.appendChild(inp);
-      }
-      inp.value = "";
-      inp.onchange = () => {
-        const file = inp.files && inp.files[0]; if (!file) return;
-        cropPhoto(file, data => {
-          if (data) { family[i].img = data; persist(); }
-          draw(data ? "" : "しゃしんを よみこめませんでした");
-        });
-      };
-      inp.click();
-    }
     draw(firstMsg);
   }
 
