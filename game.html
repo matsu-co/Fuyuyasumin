@@ -94,7 +94,7 @@
   .famRow .btn { white-space:nowrap; flex:none; margin:0; }
   .pickLbl { position:relative; overflow:hidden; display:inline-block; cursor:pointer; }
   .pickLbl input { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:40px; cursor:pointer; }
-  #cropCv { touch-action:none; }
+  #cropCv { touch-action:none; display:block; margin:0 auto; }
   /* スマホ（よこはばが せまい とき） */
   @media (max-width:520px) {
     header { gap:4px; }
@@ -178,7 +178,7 @@
   const TICKET_MS = 5 * 60 * 1000;      // チケット1まい = 5ふん
   const EYE_EVERY = 10 * 60 * 1000;     // おめめタイム：あそんだ じかん 10ぷんごと
   const MAIN_PAGE = "index.html";
-  const VERSION = "ver.10";   // どの ばんが うごいているか かくにん よう
+  const VERSION = "ver.11";   // どの ばんが うごいているか かくにん よう
 
   function ticketsLeft() { const s = load(mainKey, null); return s ? (s.tickets || 0) : 0; }
   function getPlay() { const p = load(PLAY_KEY, null); return p && p.pid === pid && p.remaining > 0 ? p : null; }
@@ -903,7 +903,7 @@
     let url = URL.createObjectURL(file), triedReader = false;
     const img = new Image();
     img.onload = () => {
-      const S = Math.min(300, window.innerWidth - 80);
+      const S = Math.max(200, Math.min(420, window.innerWidth - 80, window.innerHeight - 330));
       const ZMIN = 0.4, ZMAX = 6;
       let zoom = 1, ox = 0, oy = 0;
       show(`<div class="card">
