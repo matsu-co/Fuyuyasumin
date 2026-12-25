@@ -178,6 +178,7 @@
   const TICKET_MS = 5 * 60 * 1000;      // チケット1まい = 5ふん
   const EYE_EVERY = 10 * 60 * 1000;     // おめめタイム：あそんだ じかん 10ぷんごと
   const MAIN_PAGE = "index.html";
+  const VERSION = "ver.9";   // どの ばんが うごいているか かくにん よう
 
   function ticketsLeft() { const s = load(mainKey, null); return s ? (s.tickets || 0) : 0; }
   function getPlay() { const p = load(PLAY_KEY, null); return p && p.pid === pid && p.remaining > 0 ? p : null; }
@@ -846,6 +847,7 @@
             </div>`).join("")}
           <div class="err">${msg}</div>
           <button class="btn green" data-act="ok">OK</button>
+          <div style="font-size:11px;opacity:.45;margin-top:6px">${VERSION}</div>
         </div>`, {
         plus: () => { readNames(); if (famCount < FAM_MAX) { famCount++; save("fuyu_famcount", famCount); persist(); } draw(); },
         minus: () => { readNames(); if (famCount > FAM_MIN) { famCount--; save("fuyu_famcount", famCount); persist(); } draw(); },
@@ -854,20 +856,31 @@
       // ホーム画面アプリ（iPad）でも かくじつに うごくよう、えらぶ ボタンそのものを ファイル入力にする
       scr.querySelectorAll(".photoInput").forEach(inp => {
         const onPick = () => {
-          const file = inp.files && inp.files[0]; if (!file) return;
+          const file = inp.files && inp.files[0];
+          if (!file) { draw("しゃしんが とどきませんでした（ファイルなし）"); return; }
           readNames();
           const idx = +inp.dataset.i;
-          cropPhoto(file, data => {
-            if (data) { family[idx].img = data; if (!persist()) return; }
-            draw(data ? "" : "しゃしんを よみこめませんでした。べつの しゃしんで ためしてね");
-          });
+          const info = (file.type || "かたち ふめい") + "・" + Math.round(file.size / 1024) + "KB";
+          try {
+            cropPhoto(file, (data, why) => {
+              if (data) {
+                family[idx].img = data;
+                if (!persist()) return;
+                draw("");
+              } else {
+                draw(why === "cancel" ? "" : "しゃしんを よみこめませんでした（" + info + "）。べつの しゃしんで ためしてね");
+              }
+            });
+          } catch (e) { draw("エラー：" + (e && e.message) + "（" + info + "）"); }
         };
         inp.addEventListener("change", onPick);
+        inp.addEventListener("input", () => {});
       });
     };
     const readNames = () => family.slice(0, famCount).forEach((f, i) => { const el = document.getElementById("fn" + i); if (el) f.name = el.value.trim(); });
     const persist = () => {
-      try { localStorage.setItem("fuyu_family", JSON.stringify(family)); } catch (e) { draw("ほぞんできませんでした（ようりょう不足かも）"); return false; }
+      try { localStorage.setItem("fuyu_family", JSON.stringify(family)); }
+      catch (e) { draw("ほぞんできませんでした（" + (e && e.name) + "）。しゃしんの かずを へらすか、ほかの アプリの データを けしてね"); return false; }
       loadFamImgs(); buildLevels(); updateChain(); return true;
     };
     draw(firstMsg);
@@ -895,14 +908,14 @@
       </div>`, {
         zin: () => setZoom(zoom * 1.15),
         zout: () => setZoom(zoom / 1.15),
-        cancel: () => { URL.revokeObjectURL(url); cb(null); },
+        cancel: () => { URL.revokeObjectURL(url); cb(null, "cancel"); },
         ok: () => {
           const out = document.createElement("canvas"); out.width = out.height = 320;
           paint(out.getContext("2d"), 320, false);
           URL.revokeObjectURL(url);
           let data = null;
           try { data = out.toDataURL("image/jpeg", 0.85); } catch (e) {}
-          cb(data);
+          cb(data && data.length > 100 ? data : null, "encode");
         }
       });
       const c = document.getElementById("cropCv"), cx = c.getContext("2d"), zr = document.getElementById("zoomIn");
@@ -951,7 +964,7 @@
       c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
       c.addEventListener("wheel", e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
     };
-    img.onerror = () => { URL.revokeObjectURL(url); cb(null); };
+    img.onerror = () => { URL.revokeObjectURL(url); cb(null, "decode"); };
     img.src = url;
   }
 
