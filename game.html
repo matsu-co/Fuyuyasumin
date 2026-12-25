@@ -178,7 +178,7 @@
   const TICKET_MS = 5 * 60 * 1000;      // チケット1まい = 5ふん
   const EYE_EVERY = 10 * 60 * 1000;     // おめめタイム：あそんだ じかん 10ぷんごと
   const MAIN_PAGE = "index.html";
-  const VERSION = "ver.9";   // どの ばんが うごいているか かくにん よう
+  const VERSION = "ver.10";   // どの ばんが うごいているか かくにん よう
 
   function ticketsLeft() { const s = load(mainKey, null); return s ? (s.tickets || 0) : 0; }
   function getPlay() { const p = load(PLAY_KEY, null); return p && p.pid === pid && p.remaining > 0 ? p : null; }
@@ -853,14 +853,20 @@
         minus: () => { readNames(); if (famCount > FAM_MIN) { famCount--; save("fuyu_famcount", famCount); persist(); } draw(); },
         ok: () => { readNames(); if (!persist()) return; back(); }
       });
-      // ホーム画面アプリ（iPad）でも かくじつに うごくよう、えらぶ ボタンそのものを ファイル入力にする
+      // ホーム画面アプリ（iPad）でも かくじつに うごくよう、えらぶ ボタンそのものを ファイル入力にする。
+      // iPad では change が とどかない ことが あるので、えらんだ あと しばらく ファイルが はいったか みはる
+      const status = t => { const e = scr.querySelector(".err"); if (e) e.textContent = t; };
       scr.querySelectorAll(".photoInput").forEach(inp => {
+        let done = false, watch = 0;
         const onPick = () => {
+          if (done) return;
           const file = inp.files && inp.files[0];
-          if (!file) { draw("しゃしんが とどきませんでした（ファイルなし）"); return; }
+          if (!file) return;
+          done = true; clearInterval(watch);
           readNames();
           const idx = +inp.dataset.i;
           const info = (file.type || "かたち ふめい") + "・" + Math.round(file.size / 1024) + "KB";
+          status("しゃしんを よみこんでいます…（" + info + "）");
           try {
             cropPhoto(file, (data, why) => {
               if (data) {
@@ -868,13 +874,19 @@
                 if (!persist()) return;
                 draw("");
               } else {
-                draw(why === "cancel" ? "" : "しゃしんを よみこめませんでした（" + info + "）。べつの しゃしんで ためしてね");
+                draw(why === "cancel" ? "" : "しゃしんを よみこめませんでした（" + info + "・" + why + "）。べつの しゃしんで ためしてね");
               }
             });
           } catch (e) { draw("エラー：" + (e && e.message) + "（" + info + "）"); }
         };
+        const startWatch = () => {
+          clearInterval(watch); let n = 0;
+          watch = setInterval(() => { n++; onPick(); if (done || n > 240) clearInterval(watch); }, 500);
+        };
+        inp.addEventListener("click", startWatch);
+        inp.addEventListener("touchend", startWatch);
         inp.addEventListener("change", onPick);
-        inp.addEventListener("input", () => {});
+        inp.addEventListener("input", onPick);
       });
     };
     const readNames = () => family.slice(0, famCount).forEach((f, i) => { const el = document.getElementById("fn" + i); if (el) f.name = el.value.trim(); });
@@ -888,7 +900,7 @@
 
   // しゃしんを まるく きりとる
   function cropPhoto(file, cb) {
-    const url = URL.createObjectURL(file);
+    let url = URL.createObjectURL(file), triedReader = false;
     const img = new Image();
     img.onload = () => {
       const S = Math.min(300, window.innerWidth - 80);
@@ -964,7 +976,16 @@
       c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
       c.addEventListener("wheel", e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
     };
-    img.onerror = () => { URL.revokeObjectURL(url); cb(null, "decode"); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (triedReader) { cb(null, "decode"); return; }
+      // べつの よみかたで もういちど
+      triedReader = true;
+      const fr = new FileReader();
+      fr.onload = () => { url = ""; img.src = fr.result; };
+      fr.onerror = () => cb(null, "read");
+      fr.readAsDataURL(file);
+    };
     img.src = url;
   }
 
